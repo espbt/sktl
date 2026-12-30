@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: 'self' mediastream:; connect-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">
 <title>Pengimbas QR · e-SPBT SKTL</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#eef4ef;color:#18372b;font:15px Arial,sans-serif}header{padding:20px 12px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(100deg,#063b26de,#06422cbd),url('./sekolah.jpg') center/cover;color:white;border-bottom:5px solid #f1c14d}header img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 3px 5px #0006)}header h1{font-size:clamp(28px,5vw,46px);font-style:italic;color:#ffe47d;margin:0;text-shadow:0 3px #976100,0 5px 5px #052216}header p{font-weight:700;font-size:12px;margin:6px 0}main{max-width:760px;margin:auto;padding:18px 12px}.panel{background:white;border-radius:16px;box-shadow:0 4px 14px #234c3026;border:1px solid #d2e1d6;overflow:hidden}.panel h2{margin:0;background:linear-gradient(#13864b,#075333);color:white;padding:14px 16px;border-bottom:3px solid #f0c45a;font-size:19px}.inside{padding:16px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 15px}button,a.btn{font:inherit;font-weight:700;color:#fff;padding:12px 14px;border:1px solid #12643a;background:linear-gradient(#168747,#095a37);border-radius:10px;box-shadow:0 3px 0 #06432b;cursor:pointer;text-align:center;text-decoration:none}button.secondary,a.secondary{background:#fff;border-color:#c2d2c4;color:#185b37;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #289bf0;outline-offset:3px}#message{padding:11px 13px;background:#eff6ee;color:#285e37;border-radius:9px;line-height:1.45;border:1px solid #c8ddc8;margin-bottom:13px}#message.error{background:#fff3d6;border-color:#eacb82;color:#74540d}#cameraBox{position:relative;background:#0a2117;border-radius:12px;overflow:hidden;margin:12px 0}video{width:100%;max-height:430px;object-fit:contain;display:block}#frame{position:absolute;left:20%;right:20%;top:19%;bottom:19%;border:2px dashed #f7d56b;border-radius:12px;pointer-events:none}#preview{width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:#eff4ee;display:block;margin:12px 0}#result{margin:16px 0 0;background:#f5f9f4;border:1px solid #bbd4c2;border-radius:12px;padding:14px}label{display:block;font-weight:bold;font-size:13px;margin-bottom:7px}input[type=text]{width:100%;padding:12px;border:1px solid #a6c8b0;border-radius:8px;background:white;color:#153b26;font:16px Arial}#result .buttons{margin:13px 0 0}.note{font-size:12px;color:#5b7664;line-height:1.55}.footer{text-align:center;color:#577361;font-size:11px;margin-top:20px}.back{display:inline-block;color:#0a6739;margin:0 0 14px;font-weight:bold;text-decoration:none}.manual{margin-top:15px}#cameraStop{margin-bottom:12px;width:100%}@media(max-width:450px){header img{width:64px;height:64px}.inside{padding:12px}.buttons{grid-template-columns:1fr}main{padding:14px 10px}}
@@ -19,11 +19,13 @@
 <h2>📷 Pengimbas QR Buku Teks</h2>
 <div class="inside">
 <div class="buttons">
-<button type="button" id="startCamera">📷 Imbas dengan kamera</button>
+<button type="button" id="takePhoto">📷 Ambil gambar QR</button>
+<button type="button" id="startCamera" class="secondary">📹 Imbas langsung dengan kamera</button>
 <button type="button" id="choosePhoto" class="secondary">🖼 Pilih gambar QR</button>
+<input id="cameraFile" type="file" accept="image/*" capture="environment" hidden>
 <input id="photoFile" type="file" accept="image/*" hidden>
 </div>
-<div id="message" role="status" aria-live="polite">Halakan kamera kepada QR buku atau pilih gambar pelekat QR daripada galeri.</div>
+<div id="message" role="status" aria-live="polite">Tekan Ambil gambar QR untuk buka kamera telefon. Kod akan dibaca selepas gambar disahkan. Jika mahu, cuba imbas langsung atau pilih gambar daripada galeri.</div>
 <div id="cameraBox" hidden><video id="video" muted playsinline autoplay></video><div id="frame"></div></div>
 <button id="cameraStop" class="secondary" hidden type="button">Hentikan kamera</button>
 <img id="preview" alt="Pratonton gambar QR" hidden>
@@ -41,7 +43,7 @@
 </div>
 </div>
 </section>
-<p class="footer">e-SPBT SKTL · SK TANJUNG LABIAN</p>
+<p class="footer">e-SPBT SKTL · SK TANJUNG LABIAN · Pengimbas V18</p>
 </main>
 <script>
 "use strict";
@@ -100,31 +102,51 @@ async function scanCamera(token){
  }catch(e){if(token===session)status("Kamera aktif. Dekatkan pelekat QR, pastikan cahaya cukup.",false);}
  if(token===session)timer=setTimeout(()=>scanCamera(token),350);
 }
+function describeCameraError(e){
+ const name=e&&e.name;
+ if(name==="NotAllowedError"||name==="SecurityError")return "Akses imbasan langsung tidak dibenarkan oleh telefon atau pelayar.";
+ if(name==="NotFoundError"||name==="DevicesNotFoundError")return "Tiada kamera tersedia untuk imbasan langsung.";
+ if(name==="NotReadableError"||name==="AbortError")return "Kamera mungkin sedang digunakan atau tidak dapat dimulakan.";
+ if(name==="OverconstrainedError")return "Kamera tidak menyokong tetapan imbasan langsung.";
+ if(name==="QRDecoderError")return "Pembaca QR belum dapat dimuatkan. Semak sambungan internet.";
+ if(name==="CameraUnavailable")return "Imbasan langsung tidak tersedia pada pelayar ini.";
+ return "Imbasan langsung tidak dapat dimulakan.";
+}
 async function startCamera(){
  stopCamera();clearPreview();$("startCamera").disabled=true;$("bookCode").value="";update();
  const token=++session;
  status("Meminta kebenaran menggunakan kamera...");
  try{
-  if(!(await ready()))throw new Error("Pembaca QR belum dapat dimuatkan.");
-  if(token!==session)return;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Kamera tidak tersedia pada pelayar ini.");
-  const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const e=new Error();e.name="CameraUnavailable";throw e;}
+  // Request the camera directly from the tap, before waiting for the QR decoder.
+  let next;
+  try{next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});}
+  catch(first){
+    if(token!==session)return;
+    if(first.name!=="OverconstrainedError"&&first.name!=="NotFoundError")throw first;
+    next=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+  }
   if(token!==session){next.getTracks().forEach(t=>t.stop());return;}
-  stream=next;$("video").srcObject=stream;$("cameraBox").hidden=false;$("cameraStop").hidden=false;
-  await $("video").play();
+  stream=next;
+  const video=$("video");video.muted=true;video.playsInline=true;
+  $("cameraBox").hidden=false;$("cameraStop").hidden=false;
+  video.srcObject=stream;
+  await video.play();
+  if(token!==session)return;
+  if(!(await ready())){const e=new Error();e.name="QRDecoderError";throw e;}
   if(token!==session)return;
   status("Imbas QR buku. Pastikan kod jelas dan berada di tengah kamera.");
   scanCamera(token);
- }catch(e){if(token===session){stopCamera();status("Kamera tidak dapat digunakan. Cuba benarkan kamera, buka halaman ini terus di Chrome/Safari, atau pilih gambar QR.",true);}}
+ }catch(e){if(token===session){stopCamera();status(describeCameraError(e)+" Tekan Ambil gambar QR untuk menggunakan kamera telefon, atau pilih gambar QR.",true);}}
 }
 async function scanPhoto(file){
  if(!file)return;
  stopCamera();clearPreview();$("bookCode").value="";update();
  const token=++session;
- if(!file.type.startsWith("image/")||file.size>25*1024*1024){status("Pilih fail gambar yang sah (maksimum 25 MB).",true);return;}
+ if((file.type&&!file.type.startsWith("image/"))||file.size>25*1024*1024){status("Pilih fail gambar yang sah (maksimum 25 MB).",true);return;}
  status("Sedang membaca QR daripada gambar...");
  try{
-  if(!(await ready()))throw new Error("Pembaca QR tidak tersedia. Semak sambungan internet.");
+  if(!(await ready())){status("Pembaca QR belum dapat dimuatkan. Cuba muat semula halaman dengan sambungan internet, atau taip kod buku secara manual.",true);return;}
   if(token!==session)return;
   photoURL=URL.createObjectURL(file);const image=new Image();
   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=photoURL;});
@@ -142,7 +164,11 @@ async function scanPhoto(file){
 }
 $("startCamera").addEventListener("click",startCamera);
 $("cameraStop").addEventListener("click",()=>{stopCamera();status("Kamera dihentikan.");});
-$("choosePhoto").addEventListener("click",()=>{stopCamera();$("photoFile").click();});
+// Open the native capture chooser directly from a real user tap. This is
+// separate from live MediaStream permission and works on supporting phones.
+$("takePhoto").addEventListener("click",()=>{stopCamera();$("cameraFile").value="";$("cameraFile").click();});
+$("cameraFile").addEventListener("change",e=>{const file=e.target.files[0];e.target.value="";scanPhoto(file);});
+$("choosePhoto").addEventListener("click",()=>{stopCamera();$("photoFile").value="";$("photoFile").click();});
 $("photoFile").addEventListener("change",e=>{const file=e.target.files[0];e.target.value="";scanPhoto(file);});
 $("bookCode").addEventListener("input",update);
 $("copyCode").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(clean($("bookCode").value));status("Kod telah disalin.");}catch(e){$("bookCode").focus();$("bookCode").select();status("Pilih Salin pada peranti cikgu.");}});
